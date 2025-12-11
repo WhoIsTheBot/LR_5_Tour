@@ -1,0 +1,99 @@
+﻿@page "/orders"
+@rendermode InteractiveServer
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject IOrdersService OrdersService
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<div class="container mt-4" style="max-width: 900px;">
+    <h3 class="mb-4 text-center">📦 Список замовлень</h3>
+
+    <div class="d-flex justify-content-end mb-3">
+        <button class="btn btn-success" @onclick="CreateOrder">➕ Створити замовлення</button>
+    </div>
+
+    @if (orders is null)
+    {
+        <div class="text-center my-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!orders.Any())
+    {
+        <p class="text-center">Немає замовлень</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover shadow-sm rounded">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Дата</th>
+                        <th>Клієнт</th>
+                        <th>Кількість позицій</th>
+                        <th style="width: 200px;">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in orders)
+                    {
+                        <tr>
+                            <td>@order.OrderDate.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@($"{order.Customer?.Surname} {order.Customer?.Name}")</td>
+                            <td>@(order.OrderItems?.Count ?? 0)</td>
+
+                            <td class="d-flex gap-2">
+                                <button class="btn btn-info btn-sm" @onclick="() => ViewDetails(order.OrderId)">
+                                    🍕 Деталі
+                                </button>
+                                <button class="btn btn-warning btn-sm" @onclick="() => EditOrder(order.OrderId)">
+                                    ✏ Редагувати
+                                </button>
+                                <button class="btn btn-danger btn-sm" @onclick="() => DeleteOrder(order.OrderId)">
+                                    🗑️ Видалити
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Order>? orders;
+
+    protected override async Task OnInitializedAsync()
+    {
+        orders = await OrdersService.GetAllAsync();
+    }
+
+    void CreateOrder()
+    {
+        Nav.NavigateTo("/orders/create");
+    }
+
+    void EditOrder(Guid id)
+    {
+        Nav.NavigateTo($"/orders/edit/{id}");
+    }
+
+    void ViewDetails(Guid id)
+    {
+        Nav.NavigateTo($"/orders/{id}");
+    }
+
+    async Task DeleteOrder(Guid id)
+    {
+        if (await JS.InvokeAsync<bool>("confirm", "Ви впевнені, що хочете видалити це замовлення?"))
+        {
+            await OrdersService.DeleteAsync(id);
+            orders = await OrdersService.GetAllAsync();
+        }
+    }
+}

@@ -1,0 +1,46 @@
+﻿@page "/pizzas/edit/{PizzaId:guid}"
+@rendermode InteractiveServer
+@using Laboratory_5.Components.Layout
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject ITourService TourService
+@inject NavigationManager Nav
+
+<h3 class="text-center">Редагувати тур </h3>
+
+@if (tour is null)
+{
+    <div class="text-center my-4">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    <TourForm Tour="tour" OnValidSubmit="SaveTour" ButtonText="Зберегти зміни" />
+}
+
+@code {
+    [Parameter] public Guid TourId { get; set; }
+    private Tour? tour;
+
+    protected override async Task OnInitializedAsync()
+    {
+        tour = await TourService.GetByIdAsync(TourId);
+        if (tour is null)
+        {
+            Nav.NavigateTo("/tours");
+        }
+    }
+
+    private async Task SaveTour()
+    {
+        if (tour is null)
+            return;
+
+        await TourService.UpdateAsync(tour);
+        Nav.NavigateTo("/tours", forceLoad: true);
+    }
+}

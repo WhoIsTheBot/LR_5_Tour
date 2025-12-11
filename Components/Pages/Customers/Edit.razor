@@ -1,0 +1,44 @@
+﻿@page "/customers/edit/{CustomerId:guid}"
+@rendermode InteractiveServer
+@using Laboratory_5.Components.Layout
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject ICustomersService CustomersService
+@inject NavigationManager Nav
+
+<h3>Оновлення даних</h3>
+
+@if (customer == null)
+{
+    <p class="text-muted">Завантаження...</p>
+}
+else
+{
+    <CustomerForm Customer="customer" OnValidSubmit="UpdateCustomer" ButtonText="Оновити" />
+}
+
+@code {
+    [Parameter] public Guid CustomerId { get; set; }
+
+    private Customer? customer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        customer = await CustomersService.GetByIdAsync(CustomerId);
+
+        if (customer == null)
+        {
+            Nav.NavigateTo("/customers");
+        }
+    }
+
+    private async Task UpdateCustomer()
+    {
+        if (customer is null)
+            return;
+
+        await CustomersService.UpdateAsync(customer);
+        Nav.NavigateTo("/customers");
+    }
+}

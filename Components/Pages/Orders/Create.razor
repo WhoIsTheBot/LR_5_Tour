@@ -1,0 +1,119 @@
+﻿@page "/orders/create"
+@rendermode InteractiveServer
+@using Laboratory_5.Components.Layout
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject IOrdersService OrdersService
+@inject ICustomersService CustomerService
+@inject IPizzaService PizzaService
+@inject NavigationManager Nav
+
+<h3>Створити замовлення</h3>
+
+@if (IsLoading)
+{
+    <p>Завантаження...</p>
+}
+else
+{
+    <EditForm Model="Order" OnValidSubmit="Submit">
+        <div class="mb-2">
+            <label>Клієнт</label>
+            <select class="form-select" @bind="Order.CustomerId">
+                <option value="">-- Оберіть --</option>
+                @foreach (var c in Customers)
+                {
+                    <option value="@c.CustomerId">@c.Surname @c.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label>Дата</label>
+            <input type="datetime-local" class="form-control"
+                   @bind="Order.OrderDate" />
+        </div>
+        <hr />
+        <h5>Позиції</h5>
+
+        @foreach (var item in Items)
+        {
+            <OrderItemForm Item="item" Pizzas="Pizzas" OnRemove="RemoveItem" />
+        }
+
+        <button type="button" class="btn btn-outline-primary" @onclick="AddItem">➕ Додати позицію</button>
+        <button type="submit" class="btn btn-success">Створити ✅</button>
+    </EditForm>
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <p class="text-danger">@ErrorMessage</p>
+    }
+}
+
+@code {
+    private bool IsLoading = true;
+
+    public Order Order { get; set; } = new();
+    public List<OrderItem> Items { get; set; } = new();
+    public List<Customer> Customers = new();
+    public List<Pizza> Pizzas = new();
+
+    public string? ErrorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Customers = await CustomerService.GetAllAsync();
+        Pizzas = await PizzaService.GetAllAsync();
+        AddItem();
+
+        Order.OrderDate = DateTime.Now;
+        IsLoading = false;
+    }
+
+    void AddItem()
+    {
+        Items.Add(new OrderItem { Quantity = 1, Discount = 0 });
+    }
+
+    void RemoveItem(OrderItem item)
+    {
+        if (Items.Contains(item))
+            Items.Remove(item);
+        StateHasChanged(); 
+    }
+
+    async Task Submit()
+    {
+        ErrorMessage = null;
+
+        if (Items == null || !Items.Any())
+        {
+            ErrorMessage = "Замовлення повинно містити хоча б одну позицію.";
+            return;
+        }
+
+        foreach (var item in Items)
+        {
+            var pizza = Pizzas.FirstOrDefault(p => p.PizzaId == item.PizzaId);
+            if (pizza == null || item.Quantity <= 0)
+            {
+                ErrorMessage = "Оберіть коректний тур та кількість.";
+                return;
+            }
+            item.Price = pizza.Price;
+        }
+
+        Order.OrderDate = DateTime.Now;
+        var result = await OrdersService.CreateWithItemsAsync(Order, Items);
+
+        if (result == null)
+        {
+            ErrorMessage = "Не вдалося створити замовлення.";
+            return;
+        }
+
+        Nav.NavigateTo("/orders");
+    }
+}

@@ -1,0 +1,65 @@
+﻿@using Laboratory_5.Models
+@code {
+    [Parameter] public Customer Customer { get; set; } = default!;
+    [Parameter] public EventCallback OnValidSubmit { get; set; }
+    [Parameter] public string ButtonText { get; set; } = "Зберегти";
+
+    private async Task OnSubmitHandler()
+    {
+        await OnValidSubmit.InvokeAsync();
+    }
+}
+
+<div class="d-flex justify-content-center mt-4">
+    <EditForm Model="Customer"
+              OnValidSubmit="OnSubmitHandler"
+              FormName="CustomerForm"
+              class="p-4 rounded shadow-lg"
+              style="background-color: #fff8f0; width: 100%; max-width: 500px;">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger mb-3" />
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Прізвище</label>
+            <InputText class="form-control border-0 shadow-sm"
+                       @bind-Value="Customer.Surname"
+                       style="background-color: #fff3e0;" />
+            <ValidationMessage For="@(() => Customer.Surname)" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Ім’я</label>
+            <InputText class="form-control border-0 shadow-sm"
+                       @bind-Value="Customer.Name"
+                       style="background-color: #fff3e0;" />
+            <ValidationMessage For="@(() => Customer.Name)" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">По-батькові</label>
+            <InputText class="form-control border-0 shadow-sm"
+                       @bind-Value="Customer.Patronymic"
+                       style="background-color: #fff3e0;" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Телефон</label>
+            <InputText class="form-control border-0 shadow-sm"
+                       @bind-Value="Customer.Phone"
+                       style="background-color: #fff3e0;" />
+            <ValidationMessage For="@(() => Customer.Phone)" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Адреса</label>
+            <InputTextArea class="form-control border-0 shadow-sm" rows="2" @bind-Value="Customer.Address"
+                           style="background-color: #fff3e0; max-width: 100%; resize: none;" />
+        </div>
+
+        <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-success px-4 py-2">
+                @ButtonText
+            </button>
+        </div>
+    </EditForm>
+</div>

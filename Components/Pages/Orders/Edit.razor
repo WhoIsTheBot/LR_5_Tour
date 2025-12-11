@@ -1,0 +1,99 @@
+﻿@page "/orders/edit/{OrderId:guid}"
+@rendermode InteractiveServer
+@using Laboratory_5.Components.Layout
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject IOrderItemsService OrderItemsService
+@inject IPizzaService PizzaService
+@inject NavigationManager Nav
+
+<h3>Редагувати позиції замовлення</h3>
+
+@if (IsLoading)
+{
+    <p>Завантаження...</p>
+}
+else
+{
+    <div>
+        @foreach (var item in Items)
+        {
+            <OrderItemForm Item="item" Pizzas="Pizzas" OnRemove="RemoveItem" />
+        }
+
+        <button type="button" class="btn btn-outline-primary mt-2" @onclick="AddItem"> ➕ Додати позицію </button>
+
+        <button class="btn btn-success" @onclick="Submit">
+            Зберегти ✅
+        </button>
+
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <p class="text-danger">@ErrorMessage</p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid OrderId { get; set; }
+
+    private List<OrderItem> Items = new();
+    private List<Pizza> Pizzas = new();
+    private bool IsLoading = true;
+    private string? ErrorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Pizzas = await PizzaService.GetAllAsync();
+        Items = await OrderItemsService.GetByOrderAsync(OrderId);
+        IsLoading = false;
+    }
+
+    void AddItem()
+    {
+        Items.Add(new OrderItem { OrderId = OrderId, Quantity = 1, Discount = 0 });
+    }
+
+    void RemoveItem(OrderItem item)
+    {
+        Items.Remove(item);
+    }
+
+    async Task Submit()
+    {
+        ErrorMessage = null;
+
+        var existingItems = await OrderItemsService.GetByOrderAsync(OrderId);
+
+        foreach (var item in Items)
+        {
+            var pizza = Pizzas.FirstOrDefault(p => p.PizzaId == item.PizzaId);
+            if (pizza == null || item.Quantity <= 0)
+            {
+                ErrorMessage = "Оберіть коректну піцу та кількість.";
+                return;
+            }
+
+            item.Price = pizza.Price;
+
+            var exists = existingItems.FirstOrDefault(e => e.PizzaId == item.PizzaId);
+            if (exists != null)
+            {
+                await OrderItemsService.UpdateAsync(item);
+            }
+            else
+            {
+                await OrderItemsService.AddAsync(item);
+            }
+        }
+
+        var toDelete = existingItems.Where(e => !Items.Any(i => i.PizzaId == e.PizzaId)).ToList();
+        foreach (var delItem in toDelete)
+        {
+            await OrderItemsService.DeleteAsync(OrderId, delItem.PizzaId);
+        }
+
+        Nav.NavigateTo("/orders");
+    }
+}

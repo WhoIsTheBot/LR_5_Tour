@@ -1,0 +1,22 @@
+﻿@page "/pizzas/create"
+@rendermode InteractiveServer
+@using Laboratory_5.Components.Layout
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject NavigationManager Nav
+
+<h3 style="text-align: center;">Створити нову тур </h3>
+<TourForm Tour="newTour" OnValidSubmit="SaveTour" ButtonText="Створити" />
+
+@code {
+    private Tour newTour = new Tour();
+
+    private async Task SaveTour()
+    {
+        newTour.TourId = Guid.NewGuid();
+        await TourService.CreateAsync(newTour);
+
+        Nav.NavigateTo("/tours", forceLoad: true);
+    }
+}

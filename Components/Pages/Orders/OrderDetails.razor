@@ -1,0 +1,64 @@
+﻿@page "/orders/{OrderId:guid}"
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject IOrdersService OrdersService
+@inject IOrderItemsService OrderItemsService
+
+<h3>Замовлення: @Order?.Customer?.Surname @Order?.Customer?.Name</h3>
+
+@if (OrderItems is null)
+{
+    <p>Завантаження...</p>
+}
+else if (!OrderItems.Any())
+{
+    <p>Немає позицій у замовленні</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Назва піци</th>
+                <th>Кількість</th>
+                <th>Ціна</th>
+                <th>Знижка</th>
+                <th>Підсумок</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in OrderItems)
+            {
+                var subtotal = item.Price * item.Quantity * (1 - item.Discount / 100);
+                <tr>
+                    <td>@item.Pizza?.Name</td>
+                    <td>@item.Quantity</td>
+                    <td>@item.Price.ToString("C")</td>
+                    <td>@item.Discount %</td>
+                    <td>@subtotal.ToString("C")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="text-end mt-3">
+        <strong>Загальна сума: @OrderItems.Sum(i => i.Price * i.Quantity * (1 - i.Discount / 100)).ToString("C")</strong>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid OrderId { get; set; }
+
+    private Order? Order;
+    private List<OrderItem> OrderItems = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Order = await OrdersService.GetByIdAsync(OrderId);
+        if (Order != null)
+        {
+            OrderItems = await OrderItemsService.GetByOrderAsync(OrderId);
+        }
+    }
+}

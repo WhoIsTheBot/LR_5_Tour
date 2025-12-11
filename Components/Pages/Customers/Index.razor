@@ -1,0 +1,91 @@
+﻿@page "/customers"
+@rendermode InteractiveServer
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject ICustomersService CustomersService
+@inject NavigationManager Nav
+
+<div class="container mt-4" style="max-width: 900px;">
+    <h1 class="text-center mb-4">Список клієнтів</h1>
+
+    <div class="d-flex justify-content-end mb-3">
+        <button class="btn btn-success" @onclick="CreateCustomer">➕ Додати клієнта</button>
+    </div>
+
+    @if (customers == null)
+    {
+        <div class="text-center my-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!customers.Any())
+    {
+        <p class="text-center">Немає клієнтів</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover shadow-lg rounded-3 overflow-hidden">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Прізвище</th>
+                        <th>Ім'я</th>
+                        <th>По-батькові</th>
+                        <th>Телефон</th>
+                        <th>Адреса</th>
+                        <th style="width: 150px;">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var customer in customers)
+                    {
+                        <tr>
+                            <td>@customer.Surname</td>
+                            <td>@customer.Name</td>
+                            <td>@customer.Patronymic</td>
+                            <td>@customer.Phone</td>
+                            <td>@customer.Address</td>
+                            <td class="d-flex gap-1">
+                                <button class="btn btn-sm btn-primary" @onclick="() => EditCustomer(customer.CustomerId)">✏️ Редагувати</button>
+                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteCustomer(customer.CustomerId)">🗑️ Видалити</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Customer>? customers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        customers = await CustomersService.GetAllAsync();
+    }
+
+    void CreateCustomer()
+    {
+        Nav.NavigateTo("/customers/create");
+    }
+
+    void EditCustomer(Guid id)
+    {
+        Nav.NavigateTo($"/customers/edit/{id}");
+    }
+
+    async Task DeleteCustomer(Guid id)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", "Ви впевнені, що хочете видалити цього клієнта?");
+        if (confirmed)
+        {
+            await CustomersService.DeleteAsync(id);
+            customers = await CustomersService.GetAllAsync();
+        }
+    }
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+}

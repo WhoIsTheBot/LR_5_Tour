@@ -1,0 +1,55 @@
+﻿@using Laboratory_5.Models
+@rendermode InteractiveServer
+<EditForm Model="Item" OnValidSubmit="SubmitHandler" class="p-3 rounded border" style="background-color: #f8f8f8; max-width: 600px;">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="text-danger mb-3" />
+
+    <div class="row mb-2">
+        <div class="col">
+            <label class="form-label fw-semibold">Піца</label>
+            <InputSelect class="form-select" @bind-Value="Item.PizzaId">
+                <option value="">-- Піца --</option>
+                @foreach (var p in Pizzas)
+                {
+                    <option value="@p.PizzaId">@p.Name (@p.Price)</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => Item.PizzaId)" />
+        </div>
+
+        <div class="col">
+            <label class="form-label fw-semibold">К-сть</label>
+            <InputNumber class="form-control" @bind-Value="Item.Quantity" />
+            <ValidationMessage For="@(() => Item.Quantity)" />
+        </div>
+
+        <div class="col">
+            <label class="form-label fw-semibold">Знижка %</label>
+            <InputNumber class="form-control" @bind-Value="Item.Discount" />
+            <ValidationMessage For="@(() => Item.Discount)" />
+        </div>
+
+        <div class="col-auto d-flex align-items-end">
+            <button type="button" class="btn btn-danger" @onclick="Remove">
+                ❌
+            </button>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter] public OrderItem Item { get; set; } = new();
+    [Parameter] public List<Pizza> Pizzas { get; set; } = new();
+    [Parameter] public EventCallback<OrderItem> OnRemove { get; set; }
+    [Parameter] public EventCallback<OrderItem> OnValidSubmit { get; set; }
+
+    private async Task Remove()
+    {
+        await OnRemove.InvokeAsync(Item);
+    }
+
+    private async Task SubmitHandler()
+    {
+        await OnValidSubmit.InvokeAsync(Item);
+    }
+}

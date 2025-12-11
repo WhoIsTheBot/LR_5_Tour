@@ -1,0 +1,21 @@
+﻿@page "/customers/create"
+@rendermode InteractiveServer
+@using Laboratory_5.Components.Layout
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject ICustomersService CustomersService
+@inject NavigationManager Nav
+
+<h3>Новий клієнт</h3>
+
+<CustomerForm Customer="newCustomer" OnValidSubmit="CreateCustomer" ButtonText="Додати клієнта"/>
+
+@code {
+    private Customer newCustomer = new Customer();
+    private async Task CreateCustomer()
+    {
+        await CustomersService.CreateAsync(newCustomer);
+        Nav.NavigateTo("/customers");
+    }
+}

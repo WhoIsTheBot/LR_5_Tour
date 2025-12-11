@@ -1,0 +1,95 @@
+﻿@page "/pizzas"
+@rendermode InteractiveServer
+@using Laboratory_5.Models
+@using Laboratory_5.Services
+@using Laboratory_5.Services.Interface
+@inject ITourService TourService
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<div class="container mt-4" style="max-width: 880px;">
+
+    <h3 class="mb-4 text-center">🍕 Меню турів</h3>
+
+    <div class="d-flex justify-content-end mb-3">
+        <button class="btn btn-success" @onclick="CreateTour">
+            ➕ Додати тур
+        </button>
+    </div>
+
+    @if (tours is null)
+    {
+        <div class="text-center my-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!tours.Any())
+    {
+        <p class="text-center">Немає турів</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover shadow-sm rounded">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Назва</th>
+                        <th>Опис</th>
+                        <th>Ціна</th>
+                        <th style="width: 150px;">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in tours)
+                    {
+                        <tr>
+                            <td>@t.Name</td>
+                            <td>@t.Description</td>
+                            <td>@t.Price.ToString("0.00") ₴</td>
+                            <td class="d-flex gap-2">
+                                <button class="btn btn-sm btn-primary" @onclick="() => Edit(t.TourId)">✏️ Редагувати</button>
+                                <button class="btn btn-sm btn-danger" @onclick="() => ConfirmDelete(t.TourId)">🗑️ Видалити</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Tour>? tours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        tours = await TourService.GetAllAsync();
+    }
+
+    void CreateTour()
+    {
+        Nav.NavigateTo("/tours/create");
+    }
+
+    void Edit(Guid id)
+    {
+        Nav.NavigateTo($"/tours/edit/{id}");
+    }
+
+    private async Task ConfirmDelete(Guid id)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>("confirm", "Ви впевнені, що хочете видалити цей тур?");
+        if (confirmed)
+        {
+            await Delete(id);
+        }
+    }
+
+    private async Task Delete(Guid id)
+    {
+        await PizzaService.SoftDeleteAsync(id);
+        pizzas = await PizzaService.GetAllAsync();
+    }
+}
